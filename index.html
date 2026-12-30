@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D WORLD — Abdullah Technologies</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07111d;font-family:Inter,Segoe UI,Arial,sans-serif}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;color:#fff}
+.brand{position:absolute;top:18px;left:20px;padding:11px 15px;border:1px solid #ffffff26;background:#07111dcc;border-radius:13px;backdrop-filter:blur(10px);font-weight:800;letter-spacing:1.4px}.brand small{display:block;font-size:10px;color:#61e7d0;letter-spacing:2px;margin-top:4px}
+.stats{position:absolute;top:18px;right:18px;display:flex;gap:9px}.pill{background:#07111dcc;border:1px solid #ffffff26;border-radius:12px;padding:10px 13px;font-weight:700;backdrop-filter:blur(10px)}.pill span{color:#61e7d0}
+#help{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);background:#07111dcc;border:1px solid #ffffff26;border-radius:12px;padding:10px 16px;color:#dceaf4;font-size:12px;text-align:center;white-space:nowrap}
+#cross{position:absolute;left:50%;top:50%;width:8px;height:8px;border:1px solid #fff9;border-radius:50%;transform:translate(-50%,-50%)}
+#message{position:absolute;top:24%;left:50%;transform:translateX(-50%);font-size:clamp(20px,4vw,36px);font-weight:900;text-shadow:0 4px 22px #000;opacity:0;transition:opacity .25s}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,#06111deF,#102c3bed);z-index:5;color:white}.panel{width:min(92vw,460px);padding:30px;border:1px solid #ffffff30;border-radius:22px;background:#091827ed;box-shadow:0 25px 80px #0009;text-align:center}.panel h1{font-size:clamp(34px,8vw,54px);margin:0;letter-spacing:2px}.panel h1 em{font-style:normal;color:#58e4cf}.panel p{color:#b6c9d8;line-height:1.6}.panel button{border:0;border-radius:12px;padding:14px 28px;font-size:16px;font-weight:800;background:linear-gradient(90deg,#16b99e,#55e2cb);color:#05221f;cursor:pointer}.panel .sub{font-size:11px;color:#7894a7;margin-top:16px}
+#mobile{position:fixed;bottom:75px;left:15px;display:none;gap:7px;pointer-events:auto}#mobile button{width:48px;height:48px;border:1px solid #ffffff55;border-radius:12px;background:#07111dcc;color:white;font-size:20px}
+#jump{position:fixed;right:18px;bottom:84px;display:none;pointer-events:auto;width:58px;height:58px;border:1px solid #ffffff55;border-radius:50%;background:#0b806fdd;color:white;font-weight:800}
+@media(max-width:700px){.stats{top:75px;right:12px}.brand{top:12px;left:12px}#help{bottom:12px;font-size:10px;white-space:normal;width:88%}#mobile,#jump{display:flex}}
+</style>
+</head>
+<body>
+<div id="hud"><div class="brand">3D WORLD<small>ABDULLAH TECHNOLOGIES</small></div><div class="stats"><div class="pill">COINS <span id="coins">0</span>/20</div><div class="pill">AREA <span id="area">CITY</span></div></div><div id="cross"></div><div id="message">COIN COLLECTED!</div><div id="help">WASD / ARROWS: MOVE &nbsp; • &nbsp; MOUSE: LOOK &nbsp; • &nbsp; SPACE: JUMP &nbsp; • &nbsp; SHIFT: RUN</div></div>
+<div id="mobile"><button data-key="w">▲</button><div style="display:grid;grid-template-columns:repeat(2,48px);gap:7px"><button data-key="a">◀</button><button data-key="d">▶</button><button data-key="s">▼</button><button data-key=" ">⤒</button></div></div><button id="jump">JUMP</button>
+<div id="start"><div class="panel"><h1>3D <em>WORLD</em></h1><p>Explore a living city, discover hidden streets and collect glowing coins. Your adventure starts here.</p><button id="play">ENTER WORLD</button><div class="sub">A browser game by ABDULLAH TECHNOLOGIES</div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=>{
+const start=document.getElementById('start'), play=document.getElementById('play');
+if(!window.THREE){start.querySelector('p').textContent='The 3D engine could not load. Check your internet connection and refresh.';play.textContent='RELOAD';play.onclick=()=>location.reload();return;}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8fc9e5);scene.fog=new THREE.Fog(0x8fc9e5,65,190);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,350);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9f3ff,0x34445a,2));
+const sun=new THREE.DirectionalLight(0xfff0d2,2.2);sun.position.set(-35,65,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
+const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(240,240),mat(0x47745d));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const roadMat=mat(0x242d38),lineMat=mat(0xe9d9a5),sideMat=mat(0x9ba8ad),windowMat=new THREE.MeshStandardMaterial({color:0x8bd8e9,roughness:.25,metalness:.35,emissive:0x143b4c});
+function box(x,y,z,w,h,d,material){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+for(let i=-100;i<=100;i+=40){box(i,.035,0,9,.07,220,roadMat);box(0,.035,i,220,.07,9,roadMat);for(let j=-100;j<=100;j+=12){box(i,.08,j, .16,.025,4,lineMat);box(j,.08,i,4,.025,.16,lineMat)}}
+for(let x=-100;x<=100;x+=40)for(let z=-100;z<=100;z+=40){if(Math.abs(x)<15&&Math.abs(z)<15)continue;box(x,.08,z,15,.16,15,sideMat)}
+const colors=[0x526b85,0x8c6b75,0x607e78,0x7b8499,0xa17d5d,0x53647a,0x887b9e];
+for(let gx=-2;gx<=2;gx++)for(let gz=-2;gz<=2;gz++){if(Math.abs(gx)<=0&&Math.abs(gz)<=0)continue;for(let n=0;n<3;n++){let x=gx*40+(n-1)*10+(Math.random()-.5)*3,z=gz*40+(n%2?8:-8)+(Math.random()-.5)*3;let w=7+Math.random()*4,d=7+Math.random()*4,h=10+Math.random()*30;let b=box(x,h/2+.15,z,w,h,d,mat(colors[Math.floor(Math.random()*colors.length)]));box(x,h+.18,z,w+.25,.35,d+.25,mat(0x293c4b));for(let yy=3;yy<h-2;yy+=3.2){for(let xx=-w/2+1.2;xx<w/2-.5;xx+=2.2){let win=box(x+xx,yy,z+d/2+.025,.9,1.25,.05,windowMat);win.castShadow=false}for(let zz=-d/2+1;zz<d/2-.5;zz+=2.2){let win=box(x+w/2+.025,yy,z+zz,.05,1.25,.9,windowMat);win.castShadow=false}}}}
+const trunk=mat(0x725039),leaf=mat(0x287b58);function tree(x,z){let t=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,2.2,7),trunk);t.position.set(x,1.1,z);t.castShadow=true;scene.add(t);let crown=new THREE.Mesh(new THREE.SphereGeometry(1.45,9,7),leaf);crown.position.set(x,3,z);crown.castShadow=true;scene.add(crown)}
+for(let x=-100;x<=100;x+=10)for(let z=-100;z<=100;z+=10){if(Math.abs(x%40)<7||Math.abs(z%40)<7)continue;if(Math.random()>.45)tree(x+(Math.random()-.5)*3,z+(Math.random()-.5)*3)}
+const coinMat=new THREE.MeshStandardMaterial({color:0xffd44f,metalness:.8,roughness:.2,emissive:0x795000});const coins=[];
+for(let i=0;i<20;i++){let a=new THREE.Mesh(new THREE.TorusGeometry(.65,.18,10,20),coinMat);let x=(Math.random()-.5)*170,z=(Math.random()-.5)*170;if(Math.abs(x)<13&&Math.abs(z)<13)x+=25;a.position.set(x,1.7,z);a.rotation.y=Math.PI/2;a.castShadow=true;scene.add(a);coins.push(a)}
+const player={x:0,z:0,y:1.7,vY:0,yaw:0,pitch:0};camera.position.set(0,1.7,0);
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+document.getElementById('jump').addEventListener('pointerdown',()=>keys[' ']=true);document.getElementById('jump').addEventListener('pointerup',()=>keys[' ']=false);
+let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)}});renderer.domElement.addEventListener('pointerup',()=>dragging=false);renderer.domElement.addEventListener('pointermove',e=>{if(dragging){player.yaw-=(e.clientX-lastX)*.004;player.pitch=Math.max(-1.1,Math.min(1.1,player.pitch-(e.clientY-lastY)*.003));lastX=e.clientX;lastY=e.clientY}});
+let touchX=null,touchY=null;renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length){touchX=e.touches[0].clientX;touchY=e.touches[0].clientY}},{passive:true});renderer.domElement.addEventListener('touchmove',e=>{if(touchX!==null){let t=e.touches[0];player.yaw-=(t.clientX-touchX)*.006;player.pitch=Math.max(-1,Math.min(1,player.pitch-(t.clientY-touchY)*.004));touchX=t.clientX;touchY=t.clientY}},{passive:true});renderer.domElement.addEventListener('touchend',()=>{touchX=touchY=null});
+let count=0,msgTimer=0;const msg=document.getElementById('message');function showMessage(t){msg.textContent=t;msg.style.opacity=1;msgTimer=1.4}
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);let forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);let speed=(keys.shift?13:7)*dt;let dx=Math.sin(player.yaw)*forward+Math.cos(player.yaw)*side,dz=-Math.cos(player.yaw)*forward+Math.sin(player.yaw)*side;let nx=player.x+dx*speed,nz=player.z+dz*speed;
+if(Math.abs(nx)<112&&Math.abs(nz)<112){player.x=nx;player.z=nz}
+if(keys[' ']&&player.y<=1.71)player.vY=8;player.vY-=19*dt;player.y+=player.vY*dt;if(player.y<1.7){player.y=1.7;player.vY=0}
+camera.position.set(player.x,player.y,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+for(let i=coins.length-1;i>=0;i--){let c=coins[i];c.rotation.y+=dt*2.2;c.position.y=1.7+Math.sin(performance.now()*.002+i)*.22;if(c.position.distanceTo(camera.position)<2.1){scene.remove(c);coins.splice(i,1);count++;document.getElementById('coins').textContent=count;showMessage('✦ COIN COLLECTED!');if(count===20)showMessage('🏆 ALL COINS FOUND!');}}
+document.getElementById('area').textContent=Math.abs(player.x)<20&&Math.abs(player.z)<20?'CENTRAL':'CITY';if(msgTimer>0){msgTimer-=dt;if(msgTimer<=0)msg.style.opacity=0}renderer.render(scene,camera)}
+play.addEventListener('click',()=>{start.style.display='none';animate()});addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+})();
+</script>
+</body>
+</html>
